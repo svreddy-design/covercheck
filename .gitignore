@@ -6,3 +6,7 @@ dist/
 .venv/
 *.egg-info/
 .superpowers/
+.DS_Store
+*.local
+coverage/
+*.log
