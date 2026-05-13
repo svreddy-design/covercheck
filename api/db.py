@@ -1,0 +1,48 @@
+import os
+from google.cloud import firestore
+
+_client = None
+
+def _get_client():
+    global _client
+    if _client is None:
+        _client = firestore.AsyncClient(project=os.getenv("FIRESTORE_PROJECT_ID", "covercheck-dev"))
+    return _client
+
+async def save_call(call: dict):
+    db = _get_client()
+    await db.collection("calls").document(call["id"]).set(call)
+
+async def get_call(call_id: str) -> dict | None:
+    db = _get_client()
+    doc = await db.collection("calls").document(call_id).get()
+    return doc.to_dict() if doc.exists else None
+
+async def save_payer_config(payer: str, config: dict, version: int):
+    db = _get_client()
+    await db.collection("payer_configs").document(payer).set({
+        "config": config,
+        "version": version,
+    })
+
+async def get_payer_config(payer: str) -> dict | None:
+    db = _get_client()
+    doc = await db.collection("payer_configs").document(payer).get()
+    if not doc.exists:
+        return None
+    return doc.to_dict()["config"]
+
+async def save_training_example(example: dict):
+    db = _get_client()
+    await db.collection("training_examples").add(example)
+
+async def get_review_queue(limit: int = 20) -> list[dict]:
+    db = _get_client()
+    query = (
+        db.collection("calls")
+        .where("reviewed", "==", False)
+        .where("score", "<", 0.80)
+        .limit(limit)
+    )
+    docs = await query.get()
+    return [d.to_dict() for d in docs]

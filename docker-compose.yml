@@ -10,9 +10,9 @@ services:
     command: --dev
 
   firestore-emulator:
-    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:alpine
+    image: mtlynch/firestore-emulator:latest
     ports:
-      - "8080:8080"
-    command: gcloud emulators firestore start --host-port=0.0.0.0:8080
+      - "8081:8081"
     environment:
-      - CLOUDSDK_CORE_PROJECT=covercheck-dev
+      - FIRESTORE_PROJECT_ID=covercheck-dev
+      - PORT=8081
