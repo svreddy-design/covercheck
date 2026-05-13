@@ -1,5 +1,6 @@
 import os
 from google.cloud import firestore
+from google.cloud.firestore_v1 import FieldFilter
 
 _client = None
 
@@ -36,12 +37,16 @@ async def save_training_example(example: dict):
     db = _get_client()
     await db.collection("training_examples").add(example)
 
+# Production Firestore requires a composite index on (reviewed ASC, score ASC).
+# Create via: gcloud firestore indexes composite create --collection-group=calls \
+#   --field-config field-path=reviewed,order=ascending \
+#   --field-config field-path=score,order=ascending
 async def get_review_queue(limit: int = 20) -> list[dict]:
     db = _get_client()
     query = (
         db.collection("calls")
-        .where("reviewed", "==", False)
-        .where("score", "<", 0.80)
+        .where(filter=FieldFilter("reviewed", "==", False))
+        .where(filter=FieldFilter("score", "<", 0.80))
         .limit(limit)
     )
     docs = await query.get()
