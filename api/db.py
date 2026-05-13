@@ -1,3 +1,4 @@
+import asyncio
 import os
 from google.cloud import firestore
 from google.cloud.firestore_v1 import FieldFilter
@@ -5,9 +6,26 @@ from google.cloud.firestore_v1 import FieldFilter
 _client = None
 
 def _get_client():
+    """Return the singleton AsyncClient, recreating it if the event loop changed."""
     global _client
+    if _client is not None:
+        # Detect a stale client bound to a closed/different event loop.
+        try:
+            loop = asyncio.get_running_loop()
+            if getattr(_client, "_loop", None) is not None and _client._loop is not loop:
+                try:
+                    _client.close()
+                except Exception:
+                    pass
+                _client = None
+        except RuntimeError:
+            pass
     if _client is None:
         _client = firestore.AsyncClient(project=os.getenv("FIRESTORE_PROJECT_ID", "covercheck-dev"))
+        try:
+            _client._loop = asyncio.get_running_loop()
+        except RuntimeError:
+            _client._loop = None
     return _client
 
 async def save_call(call: dict):
