@@ -56,11 +56,26 @@ class InsuranceCallAgent(Agent):
         procedure = self.job_data["procedure"]
         member_id = self.job_data["member_id"]
 
-        self.session.on("agent_speech_committed", lambda e: self.recorder.add_utterance("agent", e.text))
-        self.session.on("user_speech_committed", lambda e: self.recorder.add_utterance("ivr", e.text))
+        def _on_conversation_item(e):
+            if hasattr(e, "item") and hasattr(e.item, "role"):
+                role = "agent" if e.item.role == "assistant" else "ivr"
+                text = e.item.text_content if hasattr(e.item, "text_content") else str(e.item)
+                if text:
+                    self.recorder.add_utterance(role, text)
+
+        def _on_user_transcript(e):
+            if hasattr(e, "is_final") and e.is_final and hasattr(e, "transcript"):
+                self.recorder.add_utterance("ivr", e.transcript)
+
+        self.session.on("conversation_item_added", _on_conversation_item)
+        self.session.on("user_input_transcribed", _on_user_transcript)
 
         runner = PayerRunner(payer, self.session)
-        await runner.execute(member_id=member_id, procedure=procedure)
+        try:
+            await runner.execute(member_id=member_id, procedure=procedure)
+        except Exception as exc:
+            logger.error("PayerRunner failed: %s", exc)
+            self.recorder.add_utterance("system", f"Call failed: {exc}")
 
         transcript = self.recorder.get_transcript()
         result = extract_result(transcript, procedure=procedure)
