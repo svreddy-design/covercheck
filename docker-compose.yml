@@ -5,9 +5,7 @@ services:
       - "7880:7880"
       - "7881:7881"
       - "7882:7882/udp"
-    environment:
-      - LIVEKIT_KEYS=devkey:secret
-    command: --dev
+    command: ["--dev", "--keys", "devkey: secret"]
 
   firestore-emulator:
     image: mtlynch/firestore-emulator:latest
