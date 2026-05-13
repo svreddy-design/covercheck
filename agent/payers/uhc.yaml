@@ -1,0 +1,21 @@
+payer: uhc
+name: UnitedHealthcare
+phone: "1-866-892-5994"
+steps:
+  - type: say
+    text: "benefits"
+  - type: wait_for
+    phrase: "provider NPI"
+  - type: send_dtmf
+    value: "{npi}"
+  - type: wait_for
+    phrase: "member ID"
+  - type: send_dtmf
+    value: "{member_id}"
+  - type: wait_for
+    phrase: "date of birth"
+  - type: send_dtmf
+    value: "{dob_dtmf}"
+  - type: wait_for
+    phrase: "representative"
+  - type: hold

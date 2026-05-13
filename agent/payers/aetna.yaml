@@ -1,0 +1,21 @@
+payer: aetna
+name: Aetna
+phone: "1-800-624-0756"
+steps:
+  - type: say
+    text: "benefits"
+  - type: wait_for
+    phrase: "CPT code"
+  - type: send_dtmf
+    value: "{cpt_code}"
+  - type: wait_for
+    phrase: "member ID"
+  - type: send_dtmf
+    value: "{member_id}"
+  - type: wait_for
+    phrase: "date of birth"
+  - type: send_dtmf
+    value: "{dob_dtmf}"
+  - type: wait_for
+    phrase: "representative"
+  - type: hold

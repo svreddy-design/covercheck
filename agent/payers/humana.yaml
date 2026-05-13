@@ -1,0 +1,17 @@
+payer: humana
+name: Humana
+phone: "1-800-448-6262"
+steps:
+  - type: say
+    text: "benefits"
+  - type: wait_for
+    phrase: "member ID"
+  - type: send_dtmf
+    value: "{member_id}"
+  - type: wait_for
+    phrase: "date of birth"
+  - type: send_dtmf
+    value: "{dob_dtmf}"
+  - type: wait_for
+    phrase: "representative"
+  - type: hold

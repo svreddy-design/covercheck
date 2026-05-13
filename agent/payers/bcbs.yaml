@@ -1,0 +1,17 @@
+payer: bcbs
+name: Blue Cross Blue Shield
+phone: "1-800-786-2583"
+steps:
+  - type: say
+    text: "provider services"
+  - type: wait_for
+    phrase: "member ID"
+  - type: send_dtmf
+    value: "{member_id}"
+  - type: wait_for
+    phrase: "date of birth"
+  - type: send_dtmf
+    value: "{dob_dtmf}"
+  - type: wait_for
+    phrase: "representative"
+  - type: hold
