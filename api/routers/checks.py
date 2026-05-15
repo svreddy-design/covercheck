@@ -12,12 +12,16 @@ from api.db import save_call, get_call
 router = APIRouter()
 
 SUPPORTED_PAYERS = [
-    {"id": "aetna", "name": "Aetna"},
-    {"id": "uhc", "name": "UnitedHealthcare"},
-    {"id": "bcbs", "name": "Blue Cross Blue Shield"},
-    {"id": "cigna", "name": "Cigna"},
-    {"id": "humana", "name": "Humana"},
+    {"id": "aetna",  "name": "Aetna",                       "phone": "+18006240756"},
+    {"id": "uhc",    "name": "UnitedHealthcare",             "phone": "+18668925994"},
+    {"id": "bcbs",   "name": "Blue Cross Blue Shield",       "phone": "+18007862583"},
+    {"id": "cigna",  "name": "Cigna",                        "phone": "+18002446224"},
+    {"id": "humana", "name": "Humana",                       "phone": "+18004486262"},
+    {"id": "isoa",   "name": "ISO Student Health Insurance", "phone": "+18004140596"},
+    {"id": "myphone", "name": "My Phone (SIP test)",         "phone": "+16892691643"},
 ]
+
+_PAYER_PHONES = {p["id"]: p["phone"] for p in SUPPORTED_PAYERS}
 
 # Path to the agent venv Python — used to spawn mock IVR in dev mode
 _REPO_ROOT = Path(__file__).parent.parent.parent
@@ -54,16 +58,56 @@ def _make_room_token(room_name: str) -> str:
     return token
 
 
+async def _dial_phone(room_name: str, payer: str) -> None:
+    """Dial the real insurance IVR via LiveKit SIP."""
+    import logging
+    log = logging.getLogger(__name__)
+
+    e164 = _PAYER_PHONES.get(payer, "")
+    if not e164:
+        raise ValueError(f"No phone number configured for payer: {payer}")
+
+    trunk_id = os.getenv("LIVEKIT_SIP_TRUNK_ID", "")
+    if not trunk_id:
+        raise ValueError(
+            "LIVEKIT_SIP_TRUNK_ID not set. "
+            "Run: agent/.venv/bin/python scripts/setup_sip_trunk.py"
+        )
+
+    lk = _make_livekit_client()
+    try:
+        await lk.sip.create_sip_participant(
+            livekit_api.CreateSIPParticipantRequest(
+                sip_trunk_id=trunk_id,
+                sip_call_to=e164,
+                room_name=room_name,
+                participant_identity="phone-ivr",
+                participant_name=f"{payer.upper()} IVR",
+                wait_until_answered=False,
+                play_ringtone=False,
+            )
+        )
+        log.info("SIP dial initiated: payer=%s number=%s room=%s", payer, e164, room_name)
+    finally:
+        await lk.aclose()
+
+
 def _spawn_mock_ivr(room_name: str, payer: str) -> None:
     """Launch the mock IVR as a subprocess using the agent venv."""
+    import logging
+    log = logging.getLogger(__name__)
     env = os.environ.copy()
-    subprocess.Popen(
-        [str(_AGENT_PYTHON), "-m", "agent.mock_ivr.server", room_name, payer],
-        cwd=str(_REPO_ROOT),
-        env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    log_path = "/tmp/mock_ivr_subprocess.log"
+    log.info("Spawning mock IVR for room=%s payer=%s python=%s cwd=%s", room_name, payer, _AGENT_PYTHON, _REPO_ROOT)
+    with open(log_path, "a") as f:
+        proc = subprocess.Popen(
+            [str(_AGENT_PYTHON), "-m", "agent.mock_ivr.server", room_name, payer],
+            cwd=str(_REPO_ROOT),
+            env=env,
+            stdout=f,
+            stderr=f,
+        )
+    log.info("Mock IVR spawned pid=%s", proc.pid)
 
 
 @router.get("/payers")
@@ -78,6 +122,7 @@ async def create_check(req: CheckRequest, background_tasks: BackgroundTasks):
 
     lk = _make_livekit_client()
     try:
+        await lk.room.create_room(livekit_api.CreateRoomRequest(name=room_name))
         await lk.agent_dispatch.create_dispatch(
             livekit_api.CreateAgentDispatchRequest(
                 room=room_name,
@@ -111,9 +156,12 @@ async def create_check(req: CheckRequest, background_tasks: BackgroundTasks):
         "reviewed": False,
     })
 
-    # In dev mode, spawn the mock IVR so the agent has an IVR to talk to
+    # DEV_MOCK_IVR=true (default) → local mock IVR subprocess
+    # DEV_MOCK_IVR=false          → real SIP dial-out via LiveKit SIP
     if os.getenv("DEV_MOCK_IVR", "true").lower() == "true":
         background_tasks.add_task(_spawn_mock_ivr, room_name, req.payer)
+    else:
+        background_tasks.add_task(_dial_phone, room_name, req.payer)
 
     token = _make_room_token(room_name)
     return {"call_id": call_id, "room_token": token, "room_name": room_name}

@@ -1,7 +1,10 @@
 import asyncio
 import os
+from dotenv import load_dotenv
 from google.cloud import firestore
 from google.cloud.firestore_v1 import FieldFilter
+
+load_dotenv()
 
 _client = None
 

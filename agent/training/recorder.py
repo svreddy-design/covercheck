@@ -30,5 +30,6 @@ class CallRecorder:
             "score": score,
             "reviewed": False,
             "created_at": datetime.now(timezone.utc).isoformat(),
+            "wav_path": getattr(self, "wav_path", None),
         }
         await save_call(call)

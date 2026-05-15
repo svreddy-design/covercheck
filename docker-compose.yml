@@ -5,7 +5,29 @@ services:
       - "7880:7880"
       - "7881:7881"
       - "7882:7882/udp"
-    command: ["--dev", "--keys", "devkey: secret"]
+    volumes:
+      - ./infra/livekit.yaml:/etc/livekit.yaml:ro
+    command: ["--config", "/etc/livekit.yaml"]
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6399:6379"
+
+  livekit-sip:
+    image: livekit/sip:latest
+    ports:
+      - "5060:5060/udp"
+      - "5060:5060/tcp"
+      - "10000-10099:10000-10099/udp"
+    volumes:
+      - ./infra/livekit-sip.yaml:/etc/livekit-sip.yaml:ro
+    command: ["--config", "/etc/livekit-sip.yaml"]
+    depends_on:
+      - livekit
+      - redis
 
   firestore-emulator:
     image: mtlynch/firestore-emulator:latest

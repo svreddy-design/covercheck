@@ -19,14 +19,21 @@ function StatBadge({ label, value, variant }) {
 export default function ResultCard({ result, procedure, payer }) {
   if (!result) return null
   const { covered, copay, coinsurance, deductible_met, prior_auth_required, notes } = result
-  const summary = covered
-    ? `${procedure} is covered under your ${(payer || '').toUpperCase()} plan.`
-    : `${procedure} is not covered under your ${(payer || '').toUpperCase()} plan.`
+
+  const isUnknown = covered === null || covered === undefined
+  const bannerColor = isUnknown ? '#5f6368' : covered ? 'var(--color-primary)' : 'var(--color-error)'
+  const iconColor = isUnknown ? '#5f6368' : covered ? 'var(--color-success)' : 'var(--color-error)'
+  const icon = isUnknown ? '?' : covered ? '✓' : '✗'
+  const summary = isUnknown
+    ? `Coverage for ${procedure} could not be determined from the call.`
+    : covered
+      ? `${procedure} is covered under your ${(payer || '').toUpperCase()} plan.`
+      : `${procedure} is not covered under your ${(payer || '').toUpperCase()} plan.`
 
   return (
     <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 12, overflow: 'hidden' }}>
       <div style={{
-        background: covered ? 'var(--color-primary)' : 'var(--color-error)',
+        background: bannerColor,
         padding: '14px 18px',
         display: 'flex',
         alignItems: 'center',
@@ -34,16 +41,18 @@ export default function ResultCard({ result, procedure, payer }) {
       }}>
         <div style={{
           width: 36, height: 36, borderRadius: '50%',
-          background: covered ? 'var(--color-success)' : 'var(--color-error)',
+          background: iconColor,
           border: '2px solid rgba(255,255,255,0.4)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 18, color: '#fff',
         }}>
-          {covered ? '✓' : '✗'}
+          {icon}
         </div>
         <div>
           <div style={{ color: '#fff', fontWeight: 600, fontSize: 15 }}>{summary}</div>
-          <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 2 }}>Verified by AI call</div>
+          <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 2 }}>
+            {isUnknown ? 'Transcript too short — try again' : 'Verified by AI call'}
+          </div>
         </div>
       </div>
 

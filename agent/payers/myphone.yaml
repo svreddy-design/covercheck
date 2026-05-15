@@ -1,0 +1,9 @@
+payer: myphone
+name: My Phone (SIP test)
+phone: "+16892691643"
+steps:
+  - type: say
+    text: "Hello, this is a benefits verification test call."
+  - type: wait_for
+    phrase: "hello"
+  - type: hold

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LiveKitRoom, RoomAudioRenderer, useRoomContext } from '@livekit/components-react'
+import { LiveKitRoom, RoomAudioRenderer, StartAudio, useRoomContext } from '@livekit/components-react'
 
 function TranscriptView() {
   const [lines, setLines] = useState([{ speaker: 'system', text: 'Connecting to agent...' }])
@@ -55,6 +55,7 @@ export default function CallProgress({ roomToken, serverUrl }) {
       video={false}
     >
       <RoomAudioRenderer />
+      <StartAudio label="🔊 Click to enable audio" />
       <TranscriptView />
     </LiveKitRoom>
   )

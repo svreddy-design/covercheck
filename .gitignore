@@ -10,3 +10,6 @@ dist/
 *.local
 coverage/
 *.log
+graphify-out/
+/tmp/
+*.wav
